@@ -21,11 +21,9 @@ import { fetchJson } from './StoreApi';
 
 /*
  * Qmart (https://mart.qabc.net), a third-party catalogue of HarmonyOS apps,
- * most of them published as GitHub release assets. Its own client signs every
- * package on the phone with the user's Huawei developer account and installs
- * it over wireless debugging; this store needs none of that: it installs the
- * published package with the system installer, and the system asks the user
- * before installing a package whose signature it cannot verify.
+ * most of them published as GitHub release assets. Its own client signs and
+ * installs packages; this store opens the Qmart app's details page for Qmart
+ * entries, so Qmart handles downloading and installation.
  */
 export const QMART_HOST: string = 'mart.qabc.net';
 const QMART_URL: string = 'https://' + QMART_HOST;

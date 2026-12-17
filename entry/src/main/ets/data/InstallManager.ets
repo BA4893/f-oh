@@ -35,6 +35,11 @@ import {
 const TAG: string = 'InstallManager';
 // bundleInstaller InstallParam.installFlag: replace an installed version.
 const REPLACE_EXISTING: number = 1;
+// Qmart's EntryAbility opens an app details page for qmart://app/<slug>, the
+// same Want its own update notifications use.
+const QMART_BUNDLE: string = 'com.cex.qmart';
+const QMART_ABILITY: string = 'EntryAbility';
+const QMART_APP_URI: string = 'qmart://app/';
 
 export enum Phase {
   UNKNOWN = 0, // not checked against the device yet
@@ -110,8 +115,9 @@ function reported(message: string): Error {
 
 /**
  * Downloads, verifies, installs, updates, opens and uninstalls store apps.
- * Installs run one at a time from a queue, so "Update all" and several taps
- * on Get never race inside the bundle installer.
+ * Qmart catalogue entries are handed to the Qmart app, which downloads and
+ * installs them. Installs run one at a time from a queue, so "Update all" and
+ * several taps on Get never race inside the bundle installer.
  */
 export class InstallManager {
   private states: Map<string, AppState> = new Map<string, AppState>();
@@ -232,8 +238,11 @@ export class InstallManager {
     if (s.isBusy() || s.phase === Phase.UNKNOWN) {
       return;
     }
-    // A Qmart listing names its package only in the app's detail, fetched when installing.
-    if (!app.latest.downloadUrl && !app.isQmart()) {
+    if (app.isQmart()) {
+      this.openInQmart(app);
+      return;
+    }
+    if (!app.latest.downloadUrl) {
       AppContext.toast($r('app.string.download_link_invalid'));
       return;
     }
@@ -417,6 +426,31 @@ export class InstallManager {
         finish(false, reported(errorMessage(err)));
       }
     });
+  }
+
+  /** Open Qmart's details page so Qmart can download and install this app. */
+  private openInQmart(app: AppInfo): void {
+    const ctx: common.UIAbilityContext | undefined = AppContext.ability;
+    if (ctx === undefined) {
+      return;
+    }
+    const slug: string = app.sourceId !== '' ? app.sourceId : app.packageName;
+    const want: Want = {
+      bundleName: QMART_BUNDLE,
+      abilityName: QMART_ABILITY,
+      action: 'ohos.want.action.viewData',
+      uri: QMART_APP_URI + encodeURIComponent(slug)
+    };
+    try {
+      ctx.startAbility(want).catch((err: BusinessError) => {
+        hilog.warn(0x0000, TAG, 'Qmart page for %{public}s: %{public}s', app.packageName, err.message);
+        AppContext.toast($r('app.string.toast_qmart_unavailable'));
+      });
+    } catch (err) {
+      hilog.error(0x0000, TAG, 'opening Qmart for %{public}s failed: %{public}s', app.packageName,
+        errorMessage(err));
+      AppContext.toast($r('app.string.toast_qmart_unavailable'));
+    }
   }
 
   async open(app: AppInfo): Promise<void> {

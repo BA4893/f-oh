@@ -149,6 +149,10 @@
       "value": "Couldn't install %s"
     },
     {
+      "name": "toast_qmart_unavailable",
+      "value": "Couldn't open Qmart. Is the Qmart app installed?"
+    },
+    {
       "name": "toast_uninstall_failed",
       "value": "Couldn't uninstall %s"
     },

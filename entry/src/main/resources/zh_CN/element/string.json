@@ -149,6 +149,10 @@
       "value": "%s 安装失败"
     },
     {
+      "name": "toast_qmart_unavailable",
+      "value": "无法打开 Qmart，请确认已安装 Qmart。"
+    },
+    {
       "name": "toast_uninstall_failed",
       "value": "%s 卸载失败"
     },
